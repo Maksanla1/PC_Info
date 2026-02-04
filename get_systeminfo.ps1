@@ -1,10 +1,5 @@
 ﻿#requires -Version 5.1
 
-if (-not (Get-Command -Name Get-ComputerInfo -ErrorAction SilentlyContinue)) {
-    Write-Error "Get-ComputerInfo cmdlet puudub."
-    exit 1
-}
-
 $exit = $false
 
 while (-not $exit) {
@@ -17,47 +12,29 @@ while (-not $exit) {
     Write-Host ""
 
     $choice = Read-Host "Sisesta oma valik (1-3) või X lõpetamiseks"
-    
-    if ($choice -match '[1-3]') { $ci = Get-ComputerInfo }
 
     switch ($choice) {
         '1' {
             Write-Host "`nKÄSKLUS 1" -ForegroundColor Red
-            $prefixes = @('Windows', 'Bios', 'Cs', 'Os', 'TimeZone')
-            $keywords = @('Date', 'Time', 'Uptime')
-            
-            foreach ($pre in $prefixes) {
-                $props = $ci.PSObject.Properties.Name | Where-Object { 
-                    $_ -like "$pre*" -and ($_ -like "*Date*" -or $_ -like "*Time*" -or $_ -like "*Uptime*")
-                } | Sort-Object
-                
-                foreach ($p in $props) {
-                    $val = $ci.$p
-                    # Kuvame andmed formaadis Omadus : Väärtus
-                    Write-Host ("{0,-32} : {1}" -f $p, $val)
-                }
-            }
+            # Sinu täpne käsk terminalist
+            Get-ComputerInfo -Property ((Get-ComputerInfo).psobject.Properties | Where-Object {$_.Name -match 'date|time'} | Select-Object -ExpandProperty Name)
         }
 
         '2' {
             Write-Host "`nKÄSKLUS 2" -ForegroundColor Red
-            $dtProps = $ci.PSObject.Properties | Where-Object { 
-                $_.Value -is [DateTime] -and $_.Name -notlike "*BiosInstall*" 
-            } | Select-Object -ExpandProperty Name | Sort-Object
-
-            foreach ($p in $dtProps) {
-                $val = $ci.$p
-                Write-Host ("{0,-32} : {1}" -f $p, $val)
-            }
+            # Sinu täpne käsk terminalist
+            Get-ComputerInfo -Property ((Get-ComputerInfo).psobject.Properties | Where-Object {$_.Value -is [datetime]} | Select-Object -ExpandProperty Name)
         }
 
         '3' {
             Write-Host "`nKÄSKLUS 3" -ForegroundColor Red
-            $val = $ci.OsUptime
-            Write-Host ("`n{0,-10} : {1}" -f "OsUptime", $val)
+            # Sinu täpne käsk terminalist koos '| fl' lõpuga
+            Get-ComputerInfo -Property ((Get-ComputerInfo).psobject.Properties | Where-Object {$_.Value -is [timespan]} | Select-Object -ExpandProperty Name) | Format-List
         }
 
-        { $_ -eq 'x' -or $_ -eq 'X' } { $exit = $true }
+        { $_ -eq 'x' -or $_ -eq 'X' } { 
+            $exit = $true 
+        }
     }
 
     if (-not $exit) {
