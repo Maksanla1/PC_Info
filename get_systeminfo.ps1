@@ -17,16 +17,15 @@ while (-not $exit) {
     Write-Host ""
 
     $choice = Read-Host "Sisesta oma valik (1-3) või X lõpetamiseks"
-    $ci = Get-ComputerInfo
+    
+    if ($choice -match '[1-3]') { $ci = Get-ComputerInfo }
 
     switch ($choice) {
         '1' {
-            Write-Host "`nKÄSKLUS 1" -ForegroundColor Red -BackgroundColor White
+            Write-Host "`nKÄSKLUS 1" -ForegroundColor Red
             $prefixes = @('Windows', 'Bios', 'Cs', 'Os', 'TimeZone')
             $keywords = @('Date', 'Time', 'Uptime')
             
-            # Kogume andmed objekti, mida on kerge vormindada
-            $output = [ordered]@{ }
             foreach ($pre in $prefixes) {
                 $props = $ci.PSObject.Properties.Name | Where-Object { 
                     $_ -like "$pre*" -and ($_ -like "*Date*" -or $_ -like "*Time*" -or $_ -like "*Uptime*")
@@ -34,35 +33,28 @@ while (-not $exit) {
                 
                 foreach ($p in $props) {
                     $val = $ci.$p
-                    if ($val -is [DateTime]) {
-                        $output[$p] = $val.ToString("dd.MM.yyyy HH:mm:ss")
-                    } else {
-                        $output[$p] = $val
-                    }
+                    # Kuvame andmed formaadis Omadus : Väärtus
+                    Write-Host ("{0,-32} : {1}" -f $p, $val)
                 }
             }
-            [PSCustomObject]$output | Format-List
         }
 
         '2' {
-            Write-Host "`nKÄSKLUS 2" -ForegroundColor Red -BackgroundColor White
-            # Dünaamiline otsing: leiame ainult DateTime tüüpi väljad
-            $output = [ordered]@{ }
+            Write-Host "`nKÄSKLUS 2" -ForegroundColor Red
             $dtProps = $ci.PSObject.Properties | Where-Object { 
                 $_.Value -is [DateTime] -and $_.Name -notlike "*BiosInstall*" 
-            } | Sort-Object Name
+            } | Select-Object -ExpandProperty Name | Sort-Object
 
             foreach ($p in $dtProps) {
-                $output[$p.Name] = ([datetime]$p.Value).ToString("dd.MM.yyyy HH:mm:ss")
+                $val = $ci.$p
+                Write-Host ("{0,-32} : {1}" -f $p, $val)
             }
-            [PSCustomObject]$output | Format-List
         }
 
         '3' {
-            Write-Host "`nKÄSKLUS 3" -ForegroundColor Red -BackgroundColor White
-            # Kasutame otsest väljakutset, et vältida tühja vastust
-            $uptime = $ci.OsUptime
-            Write-Host "`nOsUptime : $uptime"
+            Write-Host "`nKÄSKLUS 3" -ForegroundColor Red
+            $val = $ci.OsUptime
+            Write-Host ("`n{0,-10} : {1}" -f "OsUptime", $val)
         }
 
         { $_ -eq 'x' -or $_ -eq 'X' } { $exit = $true }
